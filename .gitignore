@@ -1,0 +1,38 @@
+# Build directory
+build/
+Release/
+Debug/
+
+# Visual Studio
+*.suo
+*.user
+*.sln.docstates
+.vs/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+CMakeSettings.json
+cmake_install.cmake
+
+# Object files
+*.obj
+*.o
+*.lib
+*.exe
+*.dll
+*.pdb
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vendor dependencies
+vendor/
