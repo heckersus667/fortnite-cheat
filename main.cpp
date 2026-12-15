@@ -2,6 +2,7 @@
 #include <iostream>
 #include <thread>
 #include <chrono>
+#include <filesystem>
 
 #include "Offsets.h"
 #include "Driver.h"
@@ -15,6 +16,7 @@
 #include "NoRecoil.h"
 #include "GodMode.h"
 #include "AutoFarm.h"
+#include "Logger.h"
 
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dwmapi.lib")
@@ -33,28 +35,38 @@ GameState g_GameState = { nullptr, 0, 0, 0, {}, false };
 
 // Initialize game state
 bool InitializeGame() {
+    LOG("=== Starting game initialization ===");
+    
     // Get Fortnite process
     DWORD processId = Driver::GetProcessId(L"FortniteClient-Win64-Shipping.exe");
     if (!processId) {
+        LOG_ERROR("Fortnite process not found");
         std::cerr << "[!] Fortnite process not found" << std::endl;
         return false;
     }
 
     g_GameState.hProcess = Driver::GetProcessHandle(processId);
     if (!g_GameState.hProcess || g_GameState.hProcess == INVALID_HANDLE_VALUE) {
+        LOG_ERROR("Failed to get process handle");
         std::cerr << "[!] Failed to get process handle" << std::endl;
         return false;
     }
 
     // Get base address
+    LOG("Attempting to get base address...");
     g_GameState.baseAddress = Driver::GetModuleBase(g_GameState.hProcess, L"FortniteClient-Win64-Shipping.exe");
     if (!g_GameState.baseAddress) {
-        std::cerr << "[!] Failed to get base address" << std::endl;
+        LOG_ERROR("Failed to get base address - check logs for module list");
+        std::cerr << "[!] Failed to get base address - check logs directory for details" << std::endl;
         return false;
     }
 
+    LOG_HEX("Base address", g_GameState.baseAddress);
+    
     std::cout << "[+] Fortnite process found (PID: " << processId << ")" << std::endl;
     std::cout << "[+] Base address: 0x" << std::hex << g_GameState.baseAddress << std::endl;
+    
+    LOG_SUCCESS("Game initialization completed successfully");
 
     g_GameState.isInitialized = true;
     return true;
@@ -159,6 +171,8 @@ void UpdatePlayerCache() {
 
 // Main game loop
 void GameLoop() {
+    LOG("Starting game loop");
+    
     while (g_GameState.isInitialized) {
         // Update game state
         UpdateCamera();
@@ -179,16 +193,20 @@ void GameLoop() {
 
 // Render loop
 void RenderLoop() {
+    LOG("Starting render loop");
+    
     Overlay::InitParams params;
     params.hInstance = GetModuleHandle(nullptr);
     params.screenWidth = GetSystemMetrics(SM_CXSCREEN);
     params.screenHeight = GetSystemMetrics(SM_CYSCREEN);
 
     if (!Overlay::Init(params)) {
+        LOG_ERROR("Failed to initialize overlay");
         std::cerr << "[!] Failed to initialize overlay" << std::endl;
         return;
     }
 
+    LOG_SUCCESS("Overlay initialized successfully");
     std::cout << "[+] Overlay initialized" << std::endl;
 
     while (Overlay::bRunning) {
@@ -207,6 +225,7 @@ void RenderLoop() {
     }
 
     Overlay::Shutdown();
+    LOG("Overlay shutdown");
 }
 
 // Menu toggle
@@ -220,6 +239,9 @@ void MenuToggleThread() {
 }
 
 int main() {
+    // Initialize logger
+    Logger::Instance().Init();
+    
     // Console setup
     AllocConsole();
     FILE* fptr;
@@ -228,43 +250,59 @@ int main() {
     freopen_s(&fptr, "CONIN$", "r", stdin);
 
     std::cout << "=====================================" << std::endl;
-    std::cout << "   Fortnite External Cheat v1.0" << std::endl;
+    std::cout << "   Fortnite External Cheat v1.0.2" << std::endl;
     std::cout << "   Build 44.00 Offsets" << std::endl;
     std::cout << "=====================================" << std::endl;
     std::cout << std::endl;
+    std::cout << "[i] Logging to: " << Logger::Instance().GetLogPath() << std::endl;
+    std::cout << std::endl;
+
+    LOG("=== Cheat started ===");
+    LOG_HEX("Console output", (uintptr_t)stdout);
 
     // Initialize game
     if (!InitializeGame()) {
+        LOG_ERROR("Game initialization failed");
         std::cout << "[!] Press ENTER to exit..." << std::endl;
         std::cin.get();
+        LOG("User pressed ENTER to exit");
         return 1;
     }
 
+    LOG_SUCCESS("Game initialized successfully");
     std::cout << "[+] Game initialized successfully" << std::endl;
     std::cout << "[+] Press HOME to toggle menu" << std::endl;
     std::cout << "[+] Press END to exit" << std::endl;
     std::cout << std::endl;
 
     // Initialize modules
+    LOG("Initializing modules...");
     Aimbot::Init();
     Triggerbot::Init();
     NoRecoil::Init();
     GodMode::Init();
     AutoFarm::Init();
+    LOG_SUCCESS("All modules initialized");
 
     // Start threads
+    LOG("Starting threads...");
     std::thread menuThread(MenuToggleThread);
     std::thread gameThread(GameLoop);
     std::thread renderThread(RenderLoop);
 
+    LOG("All threads started, entering main loop");
+
     // Wait for exit key
     while (true) {
         if (GetAsyncKeyState(VK_END) & 1) {
+            LOG("User pressed END, exiting...");
             std::cout << "[!] Exiting..." << std::endl;
             break;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
+
+    LOG("Shutting down...");
 
     // Cleanup
     Overlay::bRunning = false;
@@ -280,6 +318,8 @@ int main() {
 
     // Free console
     FreeConsole();
+
+    LOG("=== Cheat shutdown complete ===");
 
     return 0;
 }
