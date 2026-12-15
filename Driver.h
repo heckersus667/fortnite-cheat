@@ -1,8 +1,12 @@
 #pragma once
 #include <windows.h>
+#include <psapi.h>
 #include <TlHelp32.h>
 #include <cstdint>
 #include <string>
+#include <iostream>
+
+#pragma comment(lib, "psapi.lib")
 
 namespace Driver {
     inline DWORD GetProcessId(const wchar_t* processName) {
@@ -44,22 +48,31 @@ namespace Driver {
         return (uintptr_t)GetModuleHandle(nullptr);
     }
 
-    inline uintptr_t GetModuleBase(DWORD processId, const wchar_t* moduleName) {
-        uintptr_t base = 0;
-        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, processId);
-        if (snapshot != INVALID_HANDLE_VALUE) {
-            MODULEENTRY32W entry;
-            entry.dwSize = sizeof(entry);
-            if (Module32FirstW(snapshot, &entry)) {
-                do {
-                    if (!_wcsicmp(entry.szModule, moduleName)) {
-                        base = (uintptr_t)entry.modBaseAddr;
-                        break;
+    inline uintptr_t GetModuleBase(HANDLE hProcess, const wchar_t* moduleName) {
+        HMODULE moduleHandles[1024];
+        DWORD bytesReturned;
+        
+        if (EnumProcessModules(hProcess, moduleHandles, sizeof(moduleHandles), &bytesReturned)) {
+            int moduleCount = bytesReturned / sizeof(HMODULE);
+            
+            for (int i = 0; i < moduleCount; i++) {
+                wchar_t modulePath[MAX_PATH];
+                if (GetModuleFileNameExW(hProcess, moduleHandles[i], modulePath, MAX_PATH)) {
+                    // Get just the filename part
+                    const wchar_t* fileName = wcsrchr(modulePath, L'\\');
+                    if (fileName) {
+                        fileName++; // Skip the backslash
+                        if (!_wcsicmp(fileName, moduleName)) {
+                            MODULEINFO moduleInfo;
+                            if (GetModuleInformation(hProcess, moduleHandles[i], &moduleInfo, sizeof(moduleInfo))) {
+                                return (uintptr_t)moduleInfo.lpBaseOfDll;
+                            }
+                        }
                     }
-                } while (Module32NextW(snapshot, &entry));
+                }
             }
-            CloseHandle(snapshot);
         }
-        return base;
+        
+        return 0;
     }
 }

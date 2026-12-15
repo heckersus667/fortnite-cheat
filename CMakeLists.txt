@@ -58,6 +58,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     d3d11
     dxgi
     dwmapi
+    psapi
 )
 
 # Windows subsystem
