@@ -44,9 +44,9 @@ namespace Driver {
         return (uintptr_t)GetModuleHandle(nullptr);
     }
 
-    inline uintptr_t GetModuleBase(const wchar_t* moduleName) {
+    inline uintptr_t GetModuleBase(DWORD processId, const wchar_t* moduleName) {
         uintptr_t base = 0;
-        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, GetCurrentProcessId());
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, processId);
         if (snapshot != INVALID_HANDLE_VALUE) {
             MODULEENTRY32W entry;
             entry.dwSize = sizeof(entry);

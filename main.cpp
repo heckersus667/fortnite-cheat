@@ -47,7 +47,7 @@ bool InitializeGame() {
     }
 
     // Get base address
-    g_GameState.baseAddress = Driver::GetModuleBase(L"FortniteClient-Win64-Shipping.exe");
+    g_GameState.baseAddress = Driver::GetModuleBase(processId, L"FortniteClient-Win64-Shipping.exe");
     if (!g_GameState.baseAddress) {
         std::cerr << "[!] Failed to get base address" << std::endl;
         return false;
