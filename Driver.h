@@ -47,7 +47,7 @@ namespace Driver {
         oss << "Opening process with PID: " << pid;
         LOG(oss.str());
         
-        HANDLE hProcess = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
+        HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_VM_OPERATION | PROCESS_VM_WRITE, FALSE, pid);
         DWORD error = GetLastError();
         
         if (!hProcess || hProcess == INVALID_HANDLE_VALUE) {
